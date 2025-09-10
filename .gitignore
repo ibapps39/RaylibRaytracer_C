@@ -1,0 +1,7 @@
+*.DS_Store
+.build
+.vscode
+raycast
+.build
+*.o
+*.s
