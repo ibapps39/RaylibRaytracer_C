@@ -99,8 +99,8 @@ void drawMap(int map[MAP_AREA])
             DrawRectangle(
                 x_offset + col * tile_size,
                 y_offset + row * tile_size,
-                tile_size,
-                tile_size,
+                tile_size-1,
+                tile_size-1,
                 wall_color);
         }
     }
