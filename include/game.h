@@ -4,12 +4,15 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdlib.h>
+
 #include "raylib.h"
+#include "rlgl.h"
 
 #define MAP_WIDTH 17
 #define MAP_HEIGHT 10
 #define MAP_AREA MAP_WIDTH *MAP_HEIGHT
 #define PLAYER_SIZE 1
+#define ANGLE_SCALAR 5
 
 uint8_t MAP[MAP_WIDTH * MAP_HEIGHT] = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -35,7 +38,7 @@ void set_tile(int x, int y, uint8_t value)
 struct Player
 {
     float x, y;
-    float angle;
+    float angle, dx_angle, dy_angle;
     float pos;
     float fov;
     float dirx, dirY;
@@ -51,21 +54,36 @@ struct Player
 
 void player_move(Player *player)
 {
+    if (IsKeyDown(KEY_A))
+    {
+        player->angle -= 0.1f;
+
+        if (player->angle < 0) 
+        {
+            player->angle += 2 * PI;
+        }
+        player->x -= player->speed;
+    }
+    if (IsKeyDown(KEY_D))
+    {
+        player->angle += 0.1f;
+        if (player->angle > 2 * PI) 
+        {
+            player->angle -= 2 * PI;
+        }
+        player->x += player->speed;
+    }
+
+    player->dx_angle = cosf(player->angle);
+    player->dy_angle = sinf(player->angle);
+
     if (IsKeyDown(KEY_W))
     {
         player->y -= player->speed;
     }
-    if (IsKeyDown(KEY_A))
-    {
-        player->x -= player->speed;
-    }
     if (IsKeyDown(KEY_S))
     {
         player->y += player->speed;
-    }
-    if (IsKeyDown(KEY_D))
-    {
-        player->x += player->speed;
     }
 }
 
@@ -74,20 +92,26 @@ void init()
     InitWindow(1000, 500, "GAME");
     SetTargetFPS(60);
 }
-void drawPlayer(Player *player)
+void drawPlayer(Player *player, int tile_size)
 {
-    int tx, ty, tile_size;
-    tx = (GetScreenWidth() / MAP_WIDTH) / 3;
-    ty = (GetScreenHeight() / MAP_HEIGHT) / 3;
-    tile_size = tx < ty ? tx : ty;
-    DrawRectangle(player->x, player->y, tx, ty, MAGENTA);
+    DrawRectangle(player->x, player->y, tile_size, tile_size, MAGENTA);
 }
-void drawMap(int map[MAP_AREA])
+void drawRayLine(Player *player)
+{    
+    Vector2 pv = {
+        player->x, 
+        player->y
+    };
+    Vector2 pv2 = 
+    {
+        player->x + player->dx_angle * ANGLE_SCALAR*10,
+        player->y + player->dy_angle * ANGLE_SCALAR*10
+    };
+    DrawLineEx(pv, pv2, 5, RED);
+}
+void drawMap(int map[MAP_AREA], int world_tile_size)
 {
-    int x_offset, y_offset, tx, ty, tile_size;
-    tx = GetScreenWidth() / MAP_WIDTH;
-    ty = GetScreenHeight() / MAP_HEIGHT;
-    tile_size = tx < ty ? tx : ty;
+    int x_offset, y_offset;
     x_offset = 0;
     y_offset = 0;
 
@@ -97,60 +121,25 @@ void drawMap(int map[MAP_AREA])
         {
             Color wall_color = MAP[get_tile(col, row)] == 1 ? BLACK : WHITE;
             DrawRectangle(
-                x_offset + col * tile_size,
-                y_offset + row * tile_size,
-                tile_size-1,
-                tile_size-1,
+                x_offset + col * world_tile_size,
+                y_offset + row * world_tile_size,
+                world_tile_size - 1,
+                world_tile_size - 1,
                 wall_color);
         }
     }
 }
-void display(Player *player)
+void display(Player *player, int player_tile_size, int world_tile_size)
 {
     while (!WindowShouldClose())
     {
         player_move(player);
         BeginDrawing();
         ClearBackground(GRAY);
-        drawMap(MAP);
-        drawPlayer(player);
+        drawMap(MAP, world_tile_size);
+        drawPlayer(player, player_tile_size);
+        drawRayLine(player);
         EndDrawing();
     }
     CloseWindow();
 }
-
-// void raycast()
-// {
-
-//     // Calculate ray direction based on current column (x)
-//     // x-coordinate in camera space
-//     // Define starting position of the ray
-//     // Step size for moving the ray
-//     // Grid map coordinates
-//     // Distance to the wall
-//     // Flag for wall hit
-//     // Move ray one step forward
-//     // Small steps for better precision
-//     // Check if the ray has hit a wall
-//     // Ray went out of bounds
-//     // Indicate no hit, or max distance
-//     // Correct the "fisheye" effect
-//     // Calculate wall height based on distance
-//     // Calculate y-coordinates for drawing
-//     // Draw the vertical line for the wall
-
-//     for (size_t row = 0; row < MAP_HEIGHT; row++)
-//     {
-//         for (size_t col = 0; col < MAP_WIDTH; col++)
-//         {
-//             if (MAP[get_tile(col, row)] == 1)
-//             {
-//                 DrawRectangle();
-//             }
-//             else
-//             {
-//                 DrawRectangle();
-//             }
-//         }
-//     }
-// }
